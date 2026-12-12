@@ -1,0 +1,50 @@
+name: Build MusicPlayerV7 APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Extract MusicPlayerV7.zip
+        run: |
+          if [ -f "MusicPlayerV7.zip" ]; then
+            unzip -o "MusicPlayerV7.zip" -d extracted_project
+          else
+            ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Extracting $ZIP_FILE..."
+              unzip -o "$ZIP_FILE" -d extracted_project
+            fi
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: |
+          PROJECT_DIR=$(dirname "$(find . -name 'settings.gradle.kts' | head -n 1)")
+          echo "Building in: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Upload MusicPlayerV7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicPlayerV7-debug-apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
